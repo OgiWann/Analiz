@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<!-- goruntuleyici surum kilit6-Analiz -->
+<title>Analiz</title>
+<style>html,body{margin:0;height:100%;overflow:hidden;background:#08080A;color:#EDEDF0;font:14px Inter,"Segoe UI",Arial,sans-serif}
+#d{position:fixed;right:22px;bottom:6px;color:#9A98A3;font-size:12px;background:#0008;padding:2px 6px;border-radius:4px}
+#d a{color:#D9C6FF;margin-left:8px;cursor:pointer}
+iframe{border:0;width:100%;height:100%;display:block}[hidden]{display:none!important}
+#g{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:#08080A;padding:20px}
+form{width:100%;max-width:330px;background:#111014;border:1px solid #1C1B21;border-radius:16px;padding:24px;display:flex;flex-direction:column;gap:14px}
+h1{margin:0;font-size:22px}h1 span{color:#9B6BFF}label{font-size:13px;color:#B9B7C2}label[for=s]{display:block;margin-bottom:6px}
+#s{font:16px inherit;padding:11px 12px;border-radius:10px;border:1px solid #2A2930;background:#0B0A0E;color:#EDEDF0;width:100%;box-sizing:border-box}
+#s:focus{outline:2px solid #B48CFF}button{font:700 15px inherit;padding:11px;border:0;border-radius:999px;background:#30006B;color:#F1ECFA;cursor:pointer}
+button:disabled{opacity:.6}#h{color:#FF8A8A;font-size:13px;min-height:18px}</style></head><body>
+<iframe id="f" title="Analiz" hidden></iframe><div id="d" hidden></div>
+<div id="g" hidden><form id="fr"><h1>Analiz</h1>
+<div><label for="s">Şifre</label><input id="s" type="password" autocomplete="current-password" required></div>
+<label><input id="b" type="checkbox" checked> Bu cihazda hatırla</label>
+<button id="gir">Gir</button><div id="h" role="alert"></div></form></div>
+<script>
+(function(){
+var KOK="https://raw.githubusercontent.com/OgiWann/Analiz/",DAL="kilitli",ESKI="veri",AD="kilit2";
+var $=function(i){return document.getElementById(i)},anahtar=null,son="",yok=0,enc=new TextEncoder();
+function hex(b){return Array.prototype.map.call(new Uint8Array(b),function(x){return ("0"+x.toString(16)).slice(-2)}).join("")}
+function dehex(h){return new Uint8Array(h.match(/../g).map(function(x){return parseInt(x,16)}))}
+function oku(){try{return localStorage.getItem(AD)||sessionStorage.getItem(AD)}catch(e){return null}}
+function sil(){try{localStorage.removeItem(AD);sessionStorage.removeItem(AD)}catch(e){}}
+function kur(h){var k=dehex(h),S=crypto.subtle;return Promise.all([S.importKey("raw",k.slice(0,32),"AES-CTR",false,["decrypt"]),
+  S.importKey("raw",k.slice(32),{name:"HMAC",hash:"SHA-256"},false,["verify","sign"])])}
+function turet(p){return crypto.subtle.importKey("raw",enc.encode(p.trim().normalize("NFC")),"PBKDF2",false,["deriveBits"]).then(function(k){
+  return crypto.subtle.deriveBits({name:"PBKDF2",hash:"SHA-256",salt:enc.encode("OgiWann site v2"),iterations:2000000},k,512)}).then(hex)}
+function ac(k,ad,m){m=atob(m.trim());var b=new Uint8Array(m.length);for(var i=0;i<m.length;i++)b[i]=m.charCodeAt(i);var et=b.slice(0,32);
+  return crypto.subtle.decrypt({name:"AES-CTR",counter:et.slice(0,16),length:128},k[0],b.slice(32)).then(function(z){
+    z=new Uint8Array(z);var a=enc.encode(ad),m=new Uint8Array(a.length+1+z.length);m.set(a);m.set(z,a.length+1);
+    return crypto.subtle.verify("HMAC",k[1],et,m).then(function(ok){if(!ok)throw new Error("sifre");
+      return new Response(new Blob([z]).stream().pipeThrough(new DecompressionStream("gzip"))).text()})})}
+function getir(yol,soru,k){k=k||anahtar;return crypto.subtle.sign("HMAC",k[1],enc.encode("ad:"+yol)).then(function(h){
+  return fetch(KOK+DAL+"/"+hex(h).slice(0,32)+(soru||""),{cache:soru?"default":"no-store"})}).then(function(r){
+  if(r.status===404)throw new Error("sifre");if(!r.ok)throw new Error("HTTP "+r.status);return r.text()}).then(function(b){return ac(k,yol,b)})}
+window.KILIT_AL=function(u){var p=u.split("/");if(p[2]!=="raw.githubusercontent.com"||p[5]!==ESKI)return Promise.reject(new Error("adres"));
+  var y=p.slice(6).join("/").split("?");return getir(y[0],y[1]?"?"+y[1]:"")};
+var CYEDEK=0,CISTE=0;
+function canliAd(k,ad){return crypto.subtle.sign("HMAC",k[1],enc.encode("ad:canli/"+ad)).then(function(h){return fetch(KOK+"k2/"+hex(h).slice(0,32))})
+  .then(function(r){return r.ok?r.text().then(function(b){return ac(k,"canli",b)}):null})}
+window.KILIT_CANLI=function(){var z=Date.now(),k=anahtar,son=window.CANLI_SON||null;if(!k)return Promise.resolve(null);
+  if(z-CISTE<10000)return Promise.resolve(son);CISTE=z;   /* bir istek sürerken ikincisi atılmaz */
+  return canliAd(k,"h"+Math.floor(z/3000)).then(function(t){if(t||z-CYEDEK<15000)return t;CYEDEK=z;return canliAd(k,Math.floor(z/15000))})
+  .then(function(t){CISTE=0;if(k!==anahtar)return null;if(t){t=JSON.parse(t);if(!window.CANLI_SON||t.t>=window.CANLI_SON.t)window.CANLI_SON=t}return window.CANLI_SON||null})
+  .catch(function(){CISTE=0;return window.CANLI_SON||null})};
+function sor(m){anahtar=null;son="";$("f").hidden=$("d").hidden=true;$("f").removeAttribute("srcdoc");$("g").hidden=false;$("h").textContent=m||"";$("s").focus()}
+function goster(t){t=t.replace(/<meta http-equiv="refresh"[^>]*>/i,"");$("g").hidden=true;$("f").hidden=$("d").hidden=false;
+  var f=$("f"),okuyor=false;try{okuyor=f.contentWindow.OKUYOR===true}catch(e){}
+  if(t!==son&&!okuyor){son=t;var y=f.contentWindow?f.contentWindow.scrollY:0;f.srcdoc=t;f.onload=function(){try{f.contentWindow.scrollTo(0,y)}catch(e){}}}
+  durum("kontrol: "+new Date().toLocaleTimeString("tr-TR"))}
+function durum(m){$("d").textContent=m;var a=document.createElement("a");a.textContent="çıkış";a.onclick=function(){sil();sor("")};$("d").appendChild(a)}
+function cek(){if(!anahtar)return;var k=anahtar;getir("sayfa.html","?t="+Date.now(),k).then(function(t){if(k===anahtar){yok=0;goster(t)}}).catch(function(e){
+  if(k!==anahtar)return;if(e.message==="sifre"){if(++yok<3){if(son==="")setTimeout(cek,3000);return}sil();yok=0;sor("Şifre değişmiş, yenisini gir.")}else{$("d").hidden=false;durum("bağlanamadı ("+e.message+"), tekrar denenecek")}})}
+$("fr").onsubmit=function(e){e.preventDefault();$("gir").disabled=true;$("h").textContent="";var h,k;
+  turet($("s").value).then(function(x){h=x;return kur(x)}).then(function(x){k=x;return getir("sayfa.html","?t="+Date.now(),k)}).then(function(t){
+    anahtar=k;$("s").value="";try{($("b").checked?localStorage:sessionStorage).setItem(AD,h)}catch(e){}goster(t)})
+  .catch(function(e){$("h").textContent=e.message==="sifre"?"Şifre yanlış (ya da site henüz hazır değil).":"Bağlanamadı ("+e.message+"), biraz sonra tekrar dene."})
+  .then(function(){$("gir").disabled=false})};
+var h=oku();if(h)kur(h).then(function(k){anahtar=k;cek()}).catch(function(){sil();sor("")});else sor("");
+setInterval(cek,60000);
+})();
+</script></body></html>
